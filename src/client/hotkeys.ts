@@ -26,8 +26,8 @@
  *               the first *visible* panel in DOM order, which is what this
  *               plugin did before it could read the runtime at all.
  *
- * Why this still exists (DSH 0.2.x): the harness now ships its own approval
- * panel handler, but it is bound to the panel element and requires
+ * Why this still exists (DSH 0.3.x): the harness ships its own approval panel
+ * handler, but it is bound to the panel element and requires
  * `currentTarget.contains(document.activeElement)` — it only fires once the user
  * has clicked into the panel. This plugin supplies exactly the missing case:
  * the panel is on screen, focus is elsewhere (the composer, the transcript, a

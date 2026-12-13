@@ -11,8 +11,8 @@
  * tears the listener down. `export const inject = ['sessions']` is REQUIRED:
  * cordis refuses `ctx.sessions` access without it.
  *
- * The `uiSession` service — which carries the pending-interaction fact the
- * hotkeys target — is read lazily through `ctx.get` and deliberately NOT
+ * The `uiSession` service — whose `pendingInteractions` map carries the fact
+ * the hotkeys target — is read lazily through `ctx.get` and deliberately NOT
  * declared: an inject naming a service the host lacks would keep this whole
  * client half unmounted, while `ctx.get` returning undefined leaves the DOM
  * fallback in charge.

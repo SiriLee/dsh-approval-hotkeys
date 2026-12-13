@@ -44,51 +44,58 @@ tag/版本一致性 → 幂等守卫 → `npm publish --provenance --access publ
 GitHub Release（自动生成 notes；仅发到 `latest` 时才标 `--latest`）。
 
 `dist_tag` 来自手动触发的输入；不填时按版本推导（预发布取标识符如 `rc`，稳定版取
-`latest`）。**本次 0.2.0 走 `latest`**，见下文「发布 dist-tag」。
+`latest`）。**本次 0.3.0 必须显式发到 `next`**，见下文「发布 dist-tag」。
 
-## DSH 版本对齐（peer 范围）
+## DSH 版本对齐（`engines.dsh`）
 
 ### 当前策略：一次发布对一条 DSH 线，窗口带两端
 
 ```
-dsh.engines.dsh                          >=0.2.0-rc.2 <0.3.0-0
-@deepseek-ai/dsh-api-session-controller  ^0.2.0-rc.2
-@deepseek-ai/dsh-client-ui-session       ^0.2.0-rc.2
+engines.dsh                              >=0.3.0-rc.1 <0.4.0-0
+@deepseek-ai/dsh-api-session-controller  >=0.3.0-rc.1 <0.4.0-0
+@deepseek-ai/dsh-client-ui-session       >=0.3.0-rc.1 <0.4.0-0
 ```
 
-- **`engines.dsh` 存在时独占判定**：DSH 0.2.x 的 `@deepseek-ai/dsh-app-boot`
-  `plugin-compatibility.ts` 先看 `engines.dsh`，有它就只看它，`peerDependencies` 全部忽略。
-  判定式为 `semver.satisfies(runtimeVersion, range, { includePrerelease: true })`，
-  不满足则**跳过该 bundle / 禁用该行**。0.1.7 时代执行点是 peers、`engines.dsh` 无人读取——
-  这一点已经反转，是 0.2.0 之后最重要的一条元数据事实。
+- **`engines.dsh` 必须写在 `package.json` 顶层**（与 `engines.node` 并列），不是
+  `dsh.engines.dsh`。0.2.0 曾把窗口放在 `dsh.engines` 下，运行时从未读取它，准入实际
+  回落到 peers：`^0.2.0-rc.2` 恰好接受 0.2.x，却在 `0.3.0-rc.1` 上**拒绝整个 bundle**。
+  0.3 的 `@deepseek-ai/dsh-app-boot` `plugin-compatibility.ts` 只读顶层 `engines.dsh`；
+  存在时独占判定，`peerDependencies` 全部忽略。判定式为
+  `semver.satisfies(runtimeVersion, range, { includePrerelease: true })`，不满足则
+  **跳过该 bundle / 禁用该行**。
 - **上界不能省**：没有 `<X.Y.0-0` 时，下一条线的第一个预发布当天就会被自动准入，而它的
   客户端契约没人核对过——0.2.x 这次就是这样错过的。`verify-host` 会强制窗口带上下界。
 - 下界拒绝旧线；旧线由冻结点在旧线的发布继续服务。
-- harness 会在**同一条线内**删客户端 API 且不给 shim（`SessionListState.current`、
-  `uiSession.pendingInteractions`），所以窗口只在**两端都核实过**之后才写（本版：
-  `0.2.0-rc.2` 与 `0.2.1-alpha.5`，声明/DOM 面实测一致）。
+- harness 会在**同一条线内**删/迁客户端 API 且不给 shim：0.1.6 删
+  `SessionListState.current`，0.1.7 删 `uiSession.pendingInteractions` 的旧形态，0.2.2-rc.2
+  把 `uiSession.sessionStatus` 迁到独立可注入服务。本版因此改读
+  `uiSession.pendingInteractions`（官方给「只需要当前有效请求」的消费方推荐的表面）。
+- 本版核实点：**`0.3.0-rc.1`**（npm `next`），窗口在它之上只加下一条 tuple 的上界。
+  同一 0.3 线内后续预发布的契约漂移由 `src/client/contract.ts` 的类型钉与
+  `docs/upgrade-guide` 复核，不由窗口自动挡。
 
 ### 范围的写法
 
 - 覆盖某个 tuple 的整段（含预发布）用 `^<tuple>-0`；要排除该 tuple 更早的预发布，就用
-  `^<tuple>-rc.N` / `^<tuple>-alpha.N` 作下界（当前 `^0.2.0-rc.2`）。
+  `>=<tuple>-rc.N` / `^<tuple>-rc.N` 作下界（当前 `>=0.3.0-rc.1`，因此
+  `0.3.0-alpha.1` 不被准入）。
 - 上界习惯写成 `<下一 tuple>.0-0`，把该 tuple 的所有预发布一并挡住。
 - 需要重新覆盖多条线时，每个出过预发布的 tuple 各占一个 `||` 项。
 
 ### 版本监视
 
 `node scripts/check-dsh-version.mjs` 读取 registry 的**全部 dist-tag**，判断有没有已发布
-版本落在声明窗口之外：
+版本走到**更新的一条线**（旧线落在窗口下方是预期行为）：
 
-- exit 0 = 全部在窗口内；exit 1 = 有落在窗口外的，按提示核实新线并整体移动窗口与 pins；
+- exit 0 = 每个 tag 要么被窗口准入，要么是旧线/旧预发布（由冻结版本继续服务）；
+  exit 1 = 有 tag 落在窗口**上方**，按提示核实新线并整体移动窗口与 pins；
   exit 2 = registry 不可达或窗口不可用。
+- 判定直接用 `semver.satisfies(version, range, { includePrerelease: true })`（与 harness
+  同一谓词），所以 `>=0.3.0-rc.1` 这类带预发布的下界不会被 tuple 比较抹平。
 - **为什么必须看全部 tag**：DSH 把预发布放在各自 tag 下——0.1.7-rc.1 在 `next` 而 `latest`
-  还是 0.1.5-rc.3；今天 `latest`/`next` 是 0.2.0-rc.2、`alpha` 是 0.2.1-alpha.5。旧脚本只读
-  `latest`，这正是 0.1.7 那次没被提醒的原因。
-
-**为什么必须看全部 tag**：DSH 把预发布放在各自 tag 下——`0.1.7-rc.1` 发布时 `latest`
-仍是 `0.1.5-rc.3`，它只在 `next`（以及 `alpha`）之下。旧脚本只读 `latest`，所以 0.1.7
-这条线从未被提醒，这正是本次适配的起因。
+  还是 0.1.5-rc.3；今天 `next` 是 0.3.0-rc.1，而 `latest` 仍是 0.2.2-rc.5、`alpha` 是
+  0.3.0-alpha.1。旧脚本只读 `latest`，这正是 0.1.7 那次没被提醒的原因；只看 `latest`
+  今天也会把 0.3 线整个漏掉。
 
 ### 类型来源（devDependencies）
 
@@ -102,11 +109,16 @@ client 半面的编译期类型来自真实 harness 包：devDeps 按**精确版
   依旧全绿而每个真错误都被掩盖。因此 `src/client/contract.ts` 用类型级断言钉住所读
   形状（并把 `any` 本身判为失败）。改动依赖列表后要确认断言仍有牙齿——故意把某个
   断言反向，编译应当失败。
+- 0.3 适配时用 `tsc --skipLibCheck false` 对两个入口做了一次模块解析探针：把
+  「`Cannot find module`」清到零，才确认 devDeps 覆盖了上游 `.d.ts` 的引用闭包
+  （本次补入 `dsh-agent`、`dsh-client-config`、`dsh-error`、`dsh-package-manifest`、
+  `dsh-session-query`、`dsh-session-title`、`@types/react`）。
 
 ### 发布 dist-tag
 
-本版发到 **`latest`**：npm 上 `@deepseek-ai/dsh` 的 `latest`/`next` 是 `0.2.0-rc.2`，
-而本插件窗口 `>=0.2.0-rc.2 <0.3.0-0` 覆盖它，所以 `latest` 用户更新后会被正常准入，
-不存在「装上却不加载」。推 `v0.2.0` tag 即可：tag 触发时按版本推导 dist-tag，
-稳定版本推导出 `latest`。`publish.yml` 的 `dist_tag` 手动输入仍可用于显式指定，
-只有发到 `latest` 时才把 GitHub Release 标为 `--latest`。
+本版发到 **`next`**，不发 `latest`。npm 上 `@deepseek-ai/dsh` 的 `next` 是
+`0.3.0-rc.1`、`latest` 仍是 `0.2.2-rc.5`，而本插件窗口只覆盖 0.3 线；发到 `latest`
+会让 0.2.2 用户更新后**被准入检查拒绝、整个 bundle 被跳过**。因此手动触发
+`publish.yml` 时显式填 `dist_tag: next`（不要只依赖按版本推导），GitHub Release 也
+不标 `--latest`。0.2 线由 npm 上冻结的 `0.2.0` 继续服务；若日后要重新覆盖旧线，按
+「范围的写法」追加一个 `||` 项，并把 client 的读取扩成可选分支。

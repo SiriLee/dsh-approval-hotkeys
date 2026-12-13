@@ -11,7 +11,7 @@
  *      registration key must equal the boot graph row id;
  *   4. the client half is self-contained (no harness module, no `require`);
  *   5. the client half actually *runs*: materializing the registered factory
- *      yields the plugin face, and mounting it on a 0.1.7-shaped client ctx
+ *      yields the plugin face, and mounting it on a 0.3-shaped client ctx
  *      answers the pending approval on Enter, cancels on Esc, stays out of the
  *      way when the runtime reports nothing awaiting an answer, falls back to
  *      the DOM when the runtime cancels surface is unreadable, and unbinds on
@@ -38,11 +38,12 @@ const check = (name, ok, detail = '') => {
 // 1. the dsh.client declaration
 check('dsh.client.platform is web', pkg.dsh?.client?.platform === 'web', String(pkg.dsh?.client?.platform))
 check('exports a ./client bundle', typeof pkg.exports?.['./client']?.default === 'string', 'missing')
-// `engines.dsh` decides plugin admission ALONE since DSH 0.2.x — the harness
-// ignores peer ranges when it is present — so it needs both ends: an unbounded
-// floor would admit the next DSH line the day it publishes, before anyone
-// checked this plugin's client contract against it.
-const dshWindow = pkg.dsh?.engines?.dsh
+// Top-level `engines.dsh` decides plugin admission ALONE — the harness ignores
+// peer ranges when it is present — so it needs both ends: an unbounded floor
+// would admit the next DSH line the day it publishes, before anyone checked
+// this plugin's client contract against it. The nested `dsh.engines` spelling
+// is not read by the runtime and must stay gone.
+const dshWindow = pkg.engines?.dsh
 check(
   'declared a bounded dsh window',
   typeof dshWindow === 'string' && dshWindow.includes('>=') && dshWindow.includes('<'),
@@ -128,7 +129,11 @@ if (registration !== undefined) {
   const key = (name) => {
     document.dispatchEvent(new window.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }))
   }
-  /** Mount the plugin on a ctx whose two runtime surfaces are supplied. */
+  /**
+   * Mount the plugin on a ctx whose two runtime surfaces are supplied:
+   * `undefined` = no uiSession service (DOM fallback), `null` = readable but
+   * nothing pending, an object = that request is awaiting an answer.
+   */
   const mount = (pending) => {
     const disposers = []
     const ctx = {
@@ -136,7 +141,11 @@ if (registration !== undefined) {
       get: (name) =>
         name !== 'uiSession' || pending === undefined
           ? undefined
-          : { sessionStatus: { getSnapshot: () => new Map([['viewed', pending]]) } },
+          : {
+              pendingInteractions: {
+                getSnapshot: () => new Map(pending === null ? [] : [['viewed', pending]]),
+              },
+            },
       effect: (fn) => {
         const iterator = fn()
         for (let step = iterator.next(); step.done !== true; step = iterator.next()) disposers.push(step.value)
@@ -149,7 +158,7 @@ if (registration !== undefined) {
   }
 
   const awaiting = panel('approval:1')
-  let unmount = mount({ pendingInteraction: { kind: 'approval', key: 'approval:1' } })
+  let unmount = mount({ kind: 'approval', key: 'approval:1' })
   key('Enter')
   check('Enter answers the awaiting approval', awaiting.clicks.join() === 'allow-once', awaiting.clicks.join() || 'no click')
   awaiting.clicks.length = 0
@@ -159,7 +168,7 @@ if (registration !== undefined) {
   unmount()
 
   // A settled or foreign panel must not be answered from a positional guess.
-  unmount = mount({})
+  unmount = mount(null)
   key('Enter')
   check('no answer while the runtime reports nothing awaiting one', awaiting.clicks.length === 0, awaiting.clicks.join())
   unmount()
@@ -172,7 +181,7 @@ if (registration !== undefined) {
 
   // Dispose unbinds: a later keydown must not reach the removed listener.
   awaiting.clicks.length = 0
-  unmount = mount({ pendingInteraction: { kind: 'approval', key: 'approval:1' } })
+  unmount = mount({ kind: 'approval', key: 'approval:1' })
   unmount()
   key('Enter')
   check('dispose unbinds the keydown listener', awaiting.clicks.length === 0, awaiting.clicks.join() || 'no click')

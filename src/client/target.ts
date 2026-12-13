@@ -5,9 +5,11 @@
  * Pure: no ctx, no DOM, no harness imports. The client entry wires in the two
  * observable surfaces this reads:
  *
- *   `uiSession.sessionStatus` — the harness's per-session UI status, whose
- *   `pendingInteraction` is the highest-precedence request awaiting an answer.
- *   It replaced the `uiSession.pendingInteractions` map removed in 0.1.7-rc.1.
+ *   `uiSession.pendingInteractions` — the harness's read-only map from Session
+ *   identity to that Session's highest-precedence request awaiting an answer.
+ *   DSH 0.2.2-rc.2 moved the old `uiSession.sessionStatus` field to a separate
+ *   injectable service and put this map on `uiSession` itself; it is the
+ *   sanctioned surface for a consumer that needs only the effective request.
  *
  *   `sessions.list` — the catalog snapshot. `retainedBy.mainView > 0` marks the
  *   session the main view retains: the sanctioned replacement for the
@@ -64,20 +66,18 @@ interface SessionRowLike {
   readonly retainedBy?: RetainCountsLike | undefined
 }
 
-/** One session's UI status as far as this plugin reads it. */
-interface SessionStatusLike {
-  readonly pendingInteraction?: PendingItem | undefined
+/** The read-only pending-interaction snapshot, as far as this plugin reads it. */
+interface PendingInteractionsLike {
+  getSnapshot(): ReadonlyMap<string, PendingItem | undefined>
 }
 
 /**
- * Structural face of the `uiSession` service. Only `sessionStatus` is read; the
- * field is optional so a harness generation without it resolves to `'unknown'`
- * instead of throwing on property access.
+ * Structural face of the `uiSession` service. Only `pendingInteractions` is
+ * read; the field is optional so a harness generation without it resolves to
+ * `'unknown'` instead of throwing on property access.
  */
 export interface UiSessionLike {
-  readonly sessionStatus?:
-    | { getSnapshot(): ReadonlyMap<string, SessionStatusLike | undefined> }
-    | undefined
+  readonly pendingInteractions?: PendingInteractionsLike | undefined
 }
 
 /**
@@ -105,14 +105,13 @@ export function resolveTarget(
   uiSession: UiSessionLike | undefined,
   sessions: SessionsLike | undefined,
 ): TargetResolution {
-  const statuses = uiSession?.sessionStatus?.getSnapshot()
-  if (statuses === undefined) return UNKNOWN_TARGET
+  const interactions = uiSession?.pendingInteractions?.getSnapshot()
+  if (interactions === undefined) return UNKNOWN_TARGET
   const rows = sessions?.list?.getSnapshot().byId
   // Without the ownership counts the main view cannot be identified: degrade to
   // the DOM heuristic instead of reporting a false "nothing to answer".
   if (rows === undefined) return UNKNOWN_TARGET
-  for (const [sessionId, status] of statuses) {
-    const pending = status?.pendingInteraction
+  for (const [sessionId, pending] of interactions) {
     if (pending === undefined) continue
     if ((rows[sessionId]?.retainedBy?.mainView ?? 0) > 0) {
       return { state: 'pending', item: { kind: pending.kind, key: pending.key } }

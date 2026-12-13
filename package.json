@@ -1,6 +1,6 @@
 {
   "name": "dsh-approval-hotkeys",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Panel hotkeys for every interaction panel: Enter confirms, Esc cancels · 交互面板快捷键：Enter 确认、Esc 取消",
   "keywords": [
     "deepseek-harness",
@@ -19,7 +19,8 @@
   "homepage": "https://github.com/SiriLee/dsh-approval-hotkeys#readme",
   "license": "MIT",
   "engines": {
-    "node": "^22.19.0 || >=24.0.0"
+    "node": "^22.19.0 || >=24.0.0",
+    "dsh": ">=0.3.0-rc.1 <0.4.0-0"
   },
   "type": "module",
   "main": "lib/index.js",
@@ -50,9 +51,6 @@
     "bundle": {
       "patch": "./cordis.patch.yml"
     },
-    "engines": {
-      "dsh": ">=0.2.0-rc.2 <0.3.0-0"
-    },
     "client": {
       "inject": [
         "@deepseek-ai/dsh-api-session-controller",
@@ -73,9 +71,9 @@
     "access": "public"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "^4.0.4 || ^4.0.5-0",
-    "@deepseek-ai/dsh-api-session-controller": "^0.2.0-rc.2",
-    "@deepseek-ai/dsh-client-ui-session": "^0.2.0-rc.2"
+    "@deepseek-ai/cordis": "^4.2.0",
+    "@deepseek-ai/dsh-api-session-controller": ">=0.3.0-rc.1 <0.4.0-0",
+    "@deepseek-ai/dsh-client-ui-session": ">=0.3.0-rc.1 <0.4.0-0"
   },
   "peerDependenciesMeta": {
     "@deepseek-ai/cordis": {
@@ -89,30 +87,38 @@
     }
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "4.0.5-alpha.2",
-    "@deepseek-ai/cosmokit": "1.8.6-alpha.2",
-    "@deepseek-ai/dsh-api-gateway": "0.2.1-alpha.5",
-    "@deepseek-ai/dsh-api-remote-access": "0.2.1-alpha.5",
-    "@deepseek-ai/dsh-api-session-controller": "0.2.1-alpha.5",
-    "@deepseek-ai/dsh-attachment": "0.2.1-alpha.5",
-    "@deepseek-ai/dsh-brand": "0.2.1-alpha.5",
-    "@deepseek-ai/dsh-client-connection": "0.2.1-alpha.5",
-    "@deepseek-ai/dsh-client-store": "0.2.1-alpha.5",
-    "@deepseek-ai/dsh-client-ui-session": "0.2.1-alpha.5",
-    "@deepseek-ai/dsh-client-ui-slots": "0.2.1-alpha.5",
-    "@deepseek-ai/dsh-commands": "0.2.1-alpha.5",
-    "@deepseek-ai/dsh-llm": "0.2.1-alpha.5",
-    "@deepseek-ai/dsh-native-command": "0.2.1-alpha.5",
-    "@deepseek-ai/dsh-session": "0.2.1-alpha.5",
-    "@deepseek-ai/dsh-session-projection": "0.2.1-alpha.5",
-    "@deepseek-ai/dsh-subagent": "0.2.1-alpha.5",
-    "@deepseek-ai/dsh-typert-protocol": "0.2.1-alpha.5",
-    "@deepseek-ai/dsh-util-values": "0.2.1-alpha.5",
-    "@deepseek-ai/dsh-workspace": "0.2.1-alpha.5",
-    "@deepseek-ai/schemastery": "3.18.5-alpha.2",
+    "@deepseek-ai/cordis": "4.2.0",
+    "@deepseek-ai/cosmokit": "1.10.0",
+    "@deepseek-ai/dsh-agent": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-api-gateway": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-api-remote-access": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-api-session-controller": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-attachment": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-brand": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-client-config": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-client-connection": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-client-store": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-session": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-slots": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-commands": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-error": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-llm": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-native-command": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-package-manifest": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-session": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-session-projection": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-session-query": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-session-title": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-subagent": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-typert-protocol": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-util-values": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-workspace": "0.3.0-rc.1",
+    "@deepseek-ai/schemastery": "3.20.0",
     "@types/node": "^24.0.0",
+    "@types/react": "~19.3.3",
     "esbuild": "0.28.2",
-    "jsdom": "^29.1.1",
+    "jsdom": "^30.0.1",
+    "semver": "^7.8.6",
     "typescript": "^7.0.2",
     "vitest": "^4.1.10"
   },

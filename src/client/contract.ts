@@ -22,7 +22,7 @@
  */
 
 import type { SessionListState, SessionSummary } from '@deepseek-ai/dsh-api-session-controller/client'
-import type { SessionStatus } from '@deepseek-ai/dsh-client-ui-session/client'
+import type { SessionPendingInteractionBase, UiSessionService } from '@deepseek-ai/dsh-client-ui-session/client'
 
 /** `true`/`false` literals, so an assertion's result is comparable. */
 type Yes = true
@@ -48,7 +48,20 @@ export type SessionSummaryIsConcrete = Expect<Equal<IsAny<SessionSummary>, No>>
 /** `retainedBy.mainView` is the main-view signal that replaced `current`. */
 export type SessionSummaryHasMainViewRetain = Expect<Equal<IsKey<'mainView', SessionSummary['retainedBy']>, Yes>>
 
-/** The per-session UI status is the pending-interaction source on this line. */
-export type SessionStatusIsConcrete = Expect<Equal<IsAny<SessionStatus>, No>>
-/** …and still exposes the awaiting request. */
-export type SessionStatusHasPendingInteraction = Expect<Equal<IsKey<'pendingInteraction', SessionStatus>, Yes>>
+/**
+ * `uiSession.pendingInteractions` is the pending-interaction source on this
+ * line. It replaced the `sessionStatus` field in DSH 0.2.2-rc.2, which is the
+ * client break this window was opened for.
+ */
+export type UiSessionHasPendingInteractions = Expect<Equal<IsKey<'pendingInteractions', UiSessionService>, Yes>>
+/** …and the replacement is still an observable with a snapshot read. */
+export type PendingInteractionsHasSnapshot = Expect<
+  Equal<IsKey<'getSnapshot', UiSessionService['pendingInteractions']>, Yes>
+>
+/** `sessionStatus` is gone from `uiSession`; a pin here would mask the move. */
+export type UiSessionHasNoSessionStatus = Expect<Equal<IsKey<'sessionStatus', UiSessionService>, No>>
+
+/** A pending interaction still carries the domain discriminator and request key. */
+export type PendingInteractionIsConcrete = Expect<Equal<IsAny<SessionPendingInteractionBase>, No>>
+export type PendingInteractionHasKind = Expect<Equal<IsKey<'kind', SessionPendingInteractionBase>, Yes>>
+export type PendingInteractionHasKey = Expect<Equal<IsKey<'key', SessionPendingInteractionBase>, Yes>>

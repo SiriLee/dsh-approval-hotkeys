@@ -52,7 +52,7 @@ dsh plugin --profile web add dsh-approval-hotkeys
 
 重启 `dsh web`——或直接刷新页面（本插件纯浏览器端，host 未变时刷新即加载新 client bundle）。无需任何配置。
 
-兼容范围：**DSH `0.2.0-rc.2` 起、不含 `0.3.0`**，以 `dsh.engines.dsh` 声明，并在两端都核实过（`0.2.0-rc.2`＝npm `latest`，`0.2.1-alpha.5`＝npm `alpha`）。自 DSH 0.2.x 起，这**一个字段就独占决定**准入——它存在时 harness 完全忽略 peer 范围——窗口不接受的版本会在启动时**整个被跳过**，所以窗口带上界，而不是放进一条未核实的新线。一次发布只对一条 DSH 线，旧线由冻结点在旧线的版本继续服务。范围策略见 [docs/release.md](docs/release.md)。
+兼容范围：**DSH `0.3.0-rc.1` 起、不含 `0.4.0`**，以 `package.json` 顶层的 `engines.dsh` 声明，并核实过 `0.3.0-rc.1`（npm `next`）。这**一个字段就独占决定**准入——它存在时 harness 完全忽略 peer 范围，也不会读取 `dsh.engines` 这种嵌套写法——窗口不接受的版本会在启动时**整个被跳过**，所以窗口带上界，而不是放进一条未核实的新线。一次发布只对一条 DSH 线，0.2 线由冻结的 `v0.2.0` 版本继续服务。范围策略见 [docs/release.md](docs/release.md)。
 
 为什么还需要本插件：harness 现在自带审批快捷键，但它绑定在面板元素上、且要求焦点已在面板内（`currentTarget.contains(document.activeElement)`），所以必须先点一下面板。本插件补的正是缺的那一半——面板在场、焦点在别处。两者不会重复触发：官方处理器在 React 根内部就 `preventDefault()` + `stopPropagation()`，而本监听器挂在它上层的 `document`，并且同样忽略已被 preventDefault 的按键。
 
