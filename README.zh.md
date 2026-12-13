@@ -46,9 +46,13 @@
 
 ## 安装
 
+DSH 0.3 线的发布在 npm 的 `next` 标签下：
+
 ```sh
-dsh plugin --profile web add dsh-approval-hotkeys
+dsh plugin --profile web add dsh-approval-hotkeys@next
 ```
+
+npm `latest` 仍指向冻结在 DSH 0.2 线的 `0.2.0`；只有装 0.2 线时才不带标签。
 
 重启 `dsh web`——或直接刷新页面（本插件纯浏览器端，host 未变时刷新即加载新 client bundle）。无需任何配置。
 

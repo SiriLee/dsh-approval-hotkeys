@@ -53,9 +53,13 @@ the panel has no decline action).
 
 ## Install
 
+On the DSH 0.3 line, whose releases live under npm's `next` tag:
+
 ```sh
-dsh plugin --profile web add dsh-approval-hotkeys
+dsh plugin --profile web add dsh-approval-hotkeys@next
 ```
+
+npm `latest` still points at the frozen `0.2.0` build for the DSH 0.2 line; install without a tag only there.
 
 Restart `dsh web` — or, since this plugin is pure browser-side, just refresh the page when the host side did not change. No configuration, no settings page.
 
