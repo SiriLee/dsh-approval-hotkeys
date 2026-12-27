@@ -27,9 +27,7 @@ on:
         description: >-
           npm dist-tag to publish under (empty = derive from the version:
           a prerelease uses its identifier, e.g. rc; a stable version uses
-          latest). Use "next" for a build that only supports a DSH line whose
-          own dist-tag is next, so users on the promoted line are not moved
-          onto it by an update.
+          latest).
         required: false
         default: ''
         type: string
@@ -73,7 +71,7 @@ jobs:
       - name: Typecheck & test
         run: npm run typecheck && npm test
 
-      - name: Build (full, with .d.ts) and verify built artifact
+      - name: Build and verify built artifact
         run: npm run build && node scripts/verify-host.mjs
 
       - name: Verify tag matches package version
@@ -109,11 +107,8 @@ jobs:
       #
       # dist-tag: an explicit dispatch input wins; otherwise it is derived from
       # the version (a prerelease publishes under its identifier, e.g. `rc`, a
-      # stable version under `latest`). Publishing a build that targets a DSH
-      # line still sitting on npm's `next` tag must use `next` as well: npm
-      # `latest` users are otherwise moved by an update onto a plugin build
-      # whose peer range the startup admission gate refuses, which skips the
-      # whole bundle.
+      # stable version under `latest`). The plugin declares no DSH range, so
+      # there is no DSH line to keep separate by tag.
       - name: Resolve the npm dist-tag
         id: tag
         run: |

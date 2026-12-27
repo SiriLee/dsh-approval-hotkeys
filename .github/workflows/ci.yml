@@ -2,8 +2,8 @@
 # build with artifact verification, and tarball completeness on every push
 # and pull request — before any publish.
 #
-# Node 24.22.3 is the DSH 0.3 line's floor, so CI builds the plugin on a
-# supported host runtime; the publish workflow uses Node 24 for OIDC too.
+# Node 24 runs the build and test toolchain; the publish workflow uses Node 24
+# for npm trusted publishing (OIDC) too.
 
 name: ci
 
@@ -36,16 +36,14 @@ jobs:
       - name: Test
         run: npm test
 
-      - name: Build (full, with .d.ts) and verify built artifact
+      - name: Build and verify built artifact
         run: npm run build && node scripts/verify-host.mjs
 
       - name: Pack sanity (tarball must contain lib/, locale/ and LICENSE)
         run: |
           npm pack --dry-run 2>&1 | tee /tmp/pack.txt
           grep -q 'lib/index.js' /tmp/pack.txt
-          grep -q 'lib/types/index.d.ts' /tmp/pack.txt
           grep -q 'lib/client.js' /tmp/pack.txt
-          grep -q 'lib/types/client/index.d.ts' /tmp/pack.txt
           # The plugin-manager card reads this dictionary; without it in the
           # tarball the card silently loses its title and description.
           grep -q 'locale/en.json' /tmp/pack.txt
