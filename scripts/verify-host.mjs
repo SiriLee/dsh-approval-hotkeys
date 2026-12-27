@@ -89,11 +89,24 @@ if (registration !== undefined) {
   const key = (name) => {
     document.dispatchEvent(new window.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }))
   }
-  const mount = () => {
+  const mount = (pending) => {
     const disposers = []
     const ctx = {
       effect: (execute) => {
         disposers.push(execute())
+      },
+      get: (name) => {
+        if (name === 'sessions') {
+          return { list: { getSnapshot: () => ({ byId: { viewed: { retainedBy: { mainView: 1 } } } }) } }
+        }
+        if (name === 'uiSession' && pending !== undefined) {
+          return {
+            pendingInteractions: {
+              getSnapshot: () => new Map(pending === null ? [] : [['viewed', pending]]),
+            },
+          }
+        }
+        return undefined
       },
     }
     face.apply(ctx)
@@ -102,7 +115,8 @@ if (registration !== undefined) {
     }
   }
 
-  let unmount = mount()
+  const awaiting = { kind: 'approval', key: 'approval:1' }
+  let unmount = mount(awaiting)
   key('Enter')
   check('Enter answers the approval', clicks.join() === 'allow-once', clicks.join() || 'no click')
   clicks.length = 0
@@ -112,13 +126,24 @@ if (registration !== undefined) {
   unmount()
 
   root.hidden = true
-  unmount = mount()
+  unmount = mount(awaiting)
   key('Enter')
   check('hidden panel is not answered', clicks.length === 0, clicks.join())
   unmount()
   root.hidden = false
 
-  unmount = mount()
+  unmount = mount(null)
+  key('Enter')
+  check('idle runtime stays out', clicks.length === 0, clicks.join())
+  unmount()
+
+  unmount = mount(undefined)
+  key('Enter')
+  check('DOM fallback answers without a runtime surface', clicks.join() === 'allow-once', clicks.join() || 'no click')
+  unmount()
+  clicks.length = 0
+
+  unmount = mount(awaiting)
   unmount()
   key('Enter')
   check('dispose unbinds the keydown listener', clicks.length === 0, clicks.join())

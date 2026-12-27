@@ -48,4 +48,5 @@ GitHub Release（自动生成 notes；仅发到 `latest` 时才标 `--latest`）
 某一条 DSH 线选择 `next` 等 dist-tag；`verify-host` 会检查这两类声明保持缺席。
 
 实际验证版本只记录在 README 与本地 NOTES 中，不构成对其它版本的承诺。插件只依赖
-面板 DOM 锚点与按钮顺序，宿主布局变化由使用者自行承担。
+面板 DOM 锚点、按钮顺序，以及可选的 `uiSession` / `sessions` 懒读取；宿主布局或
+服务变化由使用者自行承担。

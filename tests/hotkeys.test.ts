@@ -7,6 +7,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { dispatch } from '../src/client/hotkeys.ts'
+import type { TargetResolution } from '../src/client/target.ts'
 
 /** A keydown whose target is pinned (jsdom cannot set it in the init dict). */
 function keyEvent(key: string, target: EventTarget | null, init: KeyboardEventInit = {}): KeyboardEvent {
@@ -21,9 +22,9 @@ function button(label: string): HTMLButtonElement {
   return element
 }
 
-function makeApprovalPanel(host: HTMLElement = document.body) {
+function makeApprovalPanel(host: HTMLElement = document.body, key = 'approval:1') {
   const root = document.createElement('div')
-  root.setAttribute('data-approval-key', 'approval:1')
+  root.setAttribute('data-approval-key', key)
   const reject = button('Reject')
   const allowOnce = button('Allow once')
   root.append(reject, allowOnce)
@@ -70,6 +71,12 @@ function makePlanPanel(slotButtons = 0) {
 const press = (key: string, target: EventTarget | null = document.body, init: KeyboardEventInit = {}) =>
   dispatch(keyEvent(key, target, init))
 
+const pressWith = (key: string, target: TargetResolution) =>
+  dispatch(keyEvent(key, document.body), target)
+
+const pending = (kind: string, key: string): TargetResolution => ({ state: 'pending', item: { kind, key } })
+const IDLE: TargetResolution = { state: 'idle' }
+
 beforeEach(() => {
   document.body.innerHTML = ''
 })
@@ -103,6 +110,64 @@ describe('panel hotkeys', () => {
     expect(approveSpy).toHaveBeenCalledOnce()
     expect(press('Escape')).toBe('cancel')
     expect(discussSpy).toHaveBeenCalledOnce()
+  })
+})
+
+describe('runtime verdict', () => {
+  it('answers exactly the pending request', () => {
+    const { allowOnce } = makeApprovalPanel(document.body, 'approval:1')
+    const spy = vi.spyOn(allowOnce, 'click')
+    expect(pressWith('Enter', pending('approval', 'approval:1'))).toBe('confirm')
+    expect(spy).toHaveBeenCalledOnce()
+  })
+
+  it('locates the pending request by key, not by DOM order', () => {
+    const stale = makeApprovalPanel(document.body, 'approval:1')
+    const live = makeApprovalPanel(document.body, 'approval:2')
+    const staleSpy = vi.spyOn(stale.allowOnce, 'click')
+    const liveSpy = vi.spyOn(live.allowOnce, 'click')
+    expect(pressWith('Enter', pending('approval', 'approval:2'))).toBe('confirm')
+    expect(liveSpy).toHaveBeenCalledOnce()
+    expect(staleSpy).not.toHaveBeenCalled()
+  })
+
+  it('stays out while the runtime reports nothing awaiting an answer', () => {
+    const { allowOnce, reject } = makeApprovalPanel()
+    const allowSpy = vi.spyOn(allowOnce, 'click')
+    const rejectSpy = vi.spyOn(reject, 'click')
+    expect(pressWith('Enter', IDLE)).toBe('none')
+    expect(pressWith('Escape', IDLE)).toBe('none')
+    expect(allowSpy).not.toHaveBeenCalled()
+    expect(rejectSpy).not.toHaveBeenCalled()
+  })
+
+  it('does nothing when the pending request has no panel or an unknown domain', () => {
+    const { allowOnce } = makeApprovalPanel(document.body, 'approval:1')
+    const spy = vi.spyOn(allowOnce, 'click')
+    expect(pressWith('Enter', pending('approval', 'approval:9'))).toBe('none')
+    expect(pressWith('Enter', pending('unknown-domain', 'approval:1'))).toBe('none')
+    expect(spy).not.toHaveBeenCalled()
+  })
+
+  it('routes pending question and plan-review requests to their panels', () => {
+    const question = makeQuestionPanel()
+    const plan = makePlanPanel(1)
+    const cancelSpy = vi.spyOn(question.cancel, 'click')
+    const approveSpy = vi.spyOn(plan.approve, 'click')
+    expect(pressWith('Escape', pending('question', 'question:1'))).toBe('cancel')
+    expect(cancelSpy).toHaveBeenCalledOnce()
+    expect(pressWith('Enter', pending('plan-review', 'plan-review:1'))).toBe('confirm')
+    expect(approveSpy).toHaveBeenCalledOnce()
+  })
+
+  it('prefers the approval panel over later kinds when the runtime is unreadable', () => {
+    const approval = makeApprovalPanel()
+    const question = makeQuestionPanel()
+    const allowSpy = vi.spyOn(approval.allowOnce, 'click')
+    const submitSpy = vi.spyOn(question.submit, 'click')
+    expect(press('Enter')).toBe('confirm')
+    expect(allowSpy).toHaveBeenCalledOnce()
+    expect(submitSpy).not.toHaveBeenCalled()
   })
 })
 
